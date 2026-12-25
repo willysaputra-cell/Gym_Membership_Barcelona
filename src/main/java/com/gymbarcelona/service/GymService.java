@@ -1,5 +1,7 @@
 package com.gymbarcelona.service;
 
+import com.gymbarcelona.ui.AppDate;
+
 import com.gymbarcelona.data.Database;
 import com.gymbarcelona.model.Rows;
 import com.gymbarcelona.model.SessionUser;
@@ -39,7 +41,11 @@ public class GymService {
                             String category, BigDecimal amount) throws SQLException {
         requireOwner(actor);
         if (daily == monthly) throw new IllegalArgumentException("Pilih tepat satu: harian atau bulanan.");
-        if (amount == null || amount.signum() < 0) throw new IllegalArgumentException("Nominal tarif tidak valid.");
+        if (amount == null || amount.signum() < 0)
+            throw new IllegalArgumentException("Nominal tarif tidak valid.");
+        if (amount.signum() == 0)
+            throw new IllegalArgumentException("Nominal tarif harus lebih dari nol.");
+
         validateCategory(category);
 
         try (Connection c = Database.getConnection()) {
@@ -421,7 +427,7 @@ public class GymService {
         LocalDate end = LocalDate.parse(rs.getString("tanggal_berakhir"));
         return new Rows.Member(id, formatCode("AG", id), rs.getString("nama_anggota"),
                 rs.getString("kategori_anggota"), LocalDate.parse(rs.getString("tanggal_masuk")), end,
-                end.isBefore(LocalDate.now()) ? "Berakhir" : "Aktif",
+                end.isBefore(AppDate.today()) ? "Berakhir" : "Aktif",
                 formatCode("TR", rs.getInt("id_tarif")), rs.getBigDecimal("nominal"),
                 rs.getString("username"), formatCode("USR", rs.getInt("id_pengguna")));
     }

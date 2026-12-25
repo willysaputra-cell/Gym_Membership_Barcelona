@@ -1,5 +1,7 @@
 package com.gymbarcelona;
 
+import com.gymbarcelona.ui.AppDate;
+
 import com.gymbarcelona.data.Database;
 import com.gymbarcelona.model.Rows;
 import com.gymbarcelona.model.SessionUser;
@@ -108,7 +110,7 @@ public class MainApp extends Application {
                 featureItem("receipt", "Transaksi tercatat", "Riwayat pembayaran tersimpan rapi."),
                 featureItem("shield", "Akses sesuai peran", "Menu Owner dan Kasir terpisah."));
         VBox left = new VBox(brand, Ui.spacer(), hero, Ui.spacer(), features, Ui.spacer(),
-                Ui.label("© " + LocalDate.now().getYear() + " Gym Barcelona", "login-footer"));
+                Ui.label("© " + AppDate.today().getYear() + " Gym Barcelona", "login-footer"));
         left.getStyleClass().add("login-left");
         VBox.setMargin(hero, new Insets(0, 0, 44, 0));
 
@@ -220,7 +222,7 @@ public class MainApp extends Application {
         Region divider = new Region();
         divider.getStyleClass().add("topbar-divider");
         HBox topbar = new HBox(12, heading, Ui.spacer(), search, bell, user, divider,
-                Ui.label(Fmt.dateShort(LocalDate.now()), "topbar-date"));
+                Ui.label(Fmt.dateShort(AppDate.today()), "topbar-date"));
         topbar.getStyleClass().add("topbar");
         topbar.setAlignment(Pos.CENTER_LEFT);
         HBox.setMargin(divider, new Insets(0, 4, 0, 10));
@@ -420,7 +422,7 @@ public class MainApp extends Application {
 
     private void showDashboard() {
         try {
-            LocalDate today = LocalDate.now();
+            LocalDate today = AppDate.today();
             Rows.DashboardStats stats = service.dashboardStats(today);
             List<Rows.DayTotal> week = service.revenueByDay(today, 7);
             List<Rows.Payment> recent = service.listPayments(4);
@@ -651,7 +653,7 @@ public class MainApp extends Application {
             category.setPromptText("Pilih kategori");
             category.setMaxWidth(Double.MAX_VALUE);
             TextField tariffField = Ui.readonly("Pilih kategori terlebih dahulu");
-            DatePicker joinDate = Ui.datePicker(LocalDate.now());
+            DatePicker joinDate = Ui.datePicker(AppDate.today());
             TextField endField = Ui.readonly("");
 
             Label sumTariff = Ui.label("—", "summary-code");
@@ -787,7 +789,7 @@ public class MainApp extends Application {
         try {
             Rows.Member member = service.getMember(memberId);
             if (member == null) throw new IllegalArgumentException("Anggota tidak ditemukan.");
-            LocalDate today = LocalDate.now();
+            LocalDate today = AppDate.today();
             Rows.Tariff next = service.activeTariff(false, true, member.category());
             List<Rows.Payment> history = service.listMemberPayments(memberId);
             boolean active = "Aktif".equals(member.status());
@@ -910,7 +912,7 @@ public class MainApp extends Application {
 
     private void showPayments() {
         try {
-            LocalDate today = LocalDate.now();
+            LocalDate today = AppDate.today();
             Rows.PaymentStats stats = service.paymentStats(today);
             List<Rows.Payment> all = service.listPayments();
             Rows.Tariff daily = service.activeTariff(true, false, "SEMUA");
@@ -1098,7 +1100,14 @@ public class MainApp extends Application {
                     boolean isDaily = daily.isSelected();
                     String code = isDaily ? "SEMUA" : Fmt.categoryCode(category.getValue());
                     if (code == null) throw new IllegalArgumentException("Pilih kategori anggota terlebih dahulu.");
-                    String digits = amount.getText() == null ? "" : amount.getText().replaceAll("\\D", "");
+                    String digits = amount.getText().trim()
+                                .replaceAll("(?i)^rp", "")
+                                .replaceAll("[\\s.]", "");
+                        if (digits.isEmpty())
+                        throw new IllegalArgumentException("Nominal tarif wajib diisi.");
+                        if (!digits.matches("\\d+"))
+                        throw new IllegalArgumentException("Nominal tarif hanya boleh berisi angka.");
+
                     if (digits.isEmpty()) throw new IllegalArgumentException("Nominal tarif wajib diisi.");
                     String previous = service.exactActiveTariffCode(isDaily, !isDaily, code);
                     int id = service.createTariff(currentUser, isDaily, !isDaily, code, new BigDecimal(digits));
