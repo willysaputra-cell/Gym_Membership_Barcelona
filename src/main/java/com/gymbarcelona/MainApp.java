@@ -102,9 +102,16 @@ public class MainApp extends Application {
         HBox brand = new HBox(14, Ui.label("GB", "brand-mark"), brandText);
         brand.setAlignment(Pos.CENTER_LEFT);
 
-        VBox hero = new VBox(10, Ui.label("KELOLA GYM DENGAN", "login-caption"),
-                Ui.label("Lebih teratur,\nlebih mudah.", "login-headline"),
-                Ui.label("Kelola anggota, tarif, dan pembayaran\nGym Barcelona dalam satu sistem.", "login-lead"));
+       int jam = java.time.LocalTime.now().getHour();
+        String sapaan = jam >= 4 && jam < 11 ? "Selamat pagi,\nsiap bertugas?"
+                : jam >= 11 && jam < 15 ? "Selamat siang,\ntetap semangat!"
+                : jam >= 15 && jam < 18 ? "Selamat sore,\nsemangat terus!"
+                : "Selamat malam,\nselamat bertugas!";
+        Label judul = Ui.label(sapaan, "login-headline");
+        judul.setWrapText(true);
+        VBox hero = new VBox(10, judul,
+                Ui.label("Data member dan pembayaran\nsudah siap dikelola.", "login-lead"));
+
         VBox features = new VBox(18,
                 featureItem("users", "Data anggota terpusat", "Pendaftaran dan status keanggotaan."),
                 featureItem("receipt", "Transaksi tercatat", "Riwayat pembayaran tersimpan rapi."),
