@@ -93,7 +93,7 @@ public class MainApp extends Application {
     // Login
     // =====================================================================================
 
-    private void showLogin() {
+   private void showLogin() {
         Preferences prefs = Preferences.userNodeForPackage(MainApp.class);
 
         // Panel kiri (gelap)
@@ -102,16 +102,15 @@ public class MainApp extends Application {
         HBox brand = new HBox(14, Ui.label("GB", "brand-mark"), brandText);
         brand.setAlignment(Pos.CENTER_LEFT);
 
-       int jam = java.time.LocalTime.now().getHour();
+        int jam = java.time.LocalTime.now().getHour();
         String sapaan = jam >= 4 && jam < 11 ? "Selamat pagi,\nsiap bertugas?"
                 : jam >= 11 && jam < 15 ? "Selamat siang,\ntetap semangat!"
                 : jam >= 15 && jam < 18 ? "Selamat sore,\nsemangat terus!"
-                : "Selamat malam,\nselamat bertugas!";
+                : "Selamat malam,\nsiap bertugas?";
         Label judul = Ui.label(sapaan, "login-headline");
         judul.setWrapText(true);
-        VBox hero = new VBox(10, judul,
-                Ui.label("Data member dan pembayaran\nsudah siap dikelola.", "login-lead"));
-
+        Label info = Ui.label("Data member dan pembayaran\nsudah siap dikelola.", "login-lead");
+        VBox hero = new VBox(10, judul, info);
         VBox features = new VBox(18,
                 featureItem("users", "Data anggota terpusat", "Pendaftaran dan status keanggotaan."),
                 featureItem("receipt", "Transaksi tercatat", "Riwayat pembayaran tersimpan rapi."),
@@ -161,8 +160,8 @@ public class MainApp extends Application {
         formCard.getStyleClass().addAll("card", "login-card");
         formCard.setAlignment(Pos.TOP_CENTER);
 
-        VBox heading = new VBox(8, Ui.label("MASUK KE AKUN", "login-kicker"),
-                Ui.label("Selamat datang kembali", "login-title"),
+        VBox heading = new VBox(8,
+                Ui.label("Masuk ke akunmu", "login-title"),
                 Ui.label("Gunakan akun yang sudah terdaftar.", "login-subtitle"));
         heading.setAlignment(Pos.CENTER);
         VBox column = new VBox(26, heading, formCard);
@@ -178,6 +177,9 @@ public class MainApp extends Application {
         left.prefWidthProperty().bind(root.widthProperty().multiply(0.362));
         left.setMinWidth(380);
         stage.setScene(createScene(root));
+        animasiMasuk(hero, 500);
+        animasiMasuk(features, 800);
+        gantiTeks(info);
         Platform.runLater(username.getText().isEmpty() ? username::requestFocus : password::requestFocus);
     }
 
@@ -186,6 +188,44 @@ public class MainApp extends Application {
         HBox row = new HBox(18, Ui.iconSquare(icon, 48, "feature"), texts);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
+    }
+
+    private void animasiMasuk(Node node, int jedaMs) {
+        node.setOpacity(0);
+        var muncul = new javafx.animation.FadeTransition(javafx.util.Duration.millis(600), node);
+        muncul.setToValue(1);
+        var naik = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(600), node);
+        naik.setFromY(20);
+        naik.setToY(0);
+        var animasi = new javafx.animation.ParallelTransition(muncul, naik);
+        animasi.setDelay(javafx.util.Duration.millis(jedaMs));
+        animasi.play();
+    }
+
+    private void gantiTeks(Label label) {
+        String[] teks = {
+                "Data member dan pembayaran\nsudah siap dikelola.",
+                "Cek status keanggotaan\nlebih cepat dan mudah.",
+                "Setiap transaksi\ntercatat dengan rapi."
+        };
+        int[] urutan = {0};
+        var timer = new javafx.animation.Timeline();
+        timer.getKeyFrames().add(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(3), e -> {
+            if (label.getScene() == null || label.getScene().getRoot() != stage.getScene().getRoot()) {
+                timer.stop(); // sudah pindah dari halaman login
+                return;
+            }
+            var hilang = new javafx.animation.FadeTransition(javafx.util.Duration.millis(400), label);
+            hilang.setToValue(0);
+            hilang.setOnFinished(x -> {
+                urutan[0] = (urutan[0] + 1) % teks.length;
+                label.setText(teks[urutan[0]]);
+                animasiMasuk(label, 0);
+            });
+            hilang.play();
+        }));
+        timer.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        timer.play();
     }
 
     // =====================================================================================
